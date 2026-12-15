@@ -76,6 +76,14 @@ if log_path:
 for item in items: print(f"CANDIDATE\t{item['bytes']}\t{item['path'].encode('unicode_escape').decode('ascii')}")
 print(f"{'Apply' if apply=='1' else 'Dry run'}: {len(items)} files, {sum(x['bytes'] for x in items)} bytes eligible.")
 PY
+# Fail closed: an incomplete scan makes the candidate set incomplete, so no
+# deletion is safe even when the caller explicitly selected --apply --yes.
+if (( APPLY && ROOT_WARNINGS )); then
+ echo 'Refusing to delete files because one or more cleanup roots could not be completely scanned.' >&2
+ echo 'No files were deleted.' >&2
+ exit 1
+fi
+
 if (( APPLY )); then
  if (( YES )); then cp -- "$CANDIDATES" "$SELECTED"; else
   mapfile -d '' -t candidate_array < "$CANDIDATES"
