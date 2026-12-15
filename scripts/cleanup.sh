@@ -65,14 +65,14 @@ for path in paths:
   if stat.S_ISREG(st.st_mode): items.append({'path':path,'bytes':st.st_size})
  except OSError: pass
 report={'generated_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'mode':'apply' if apply=='1' else 'dry-run','partial_scan':root_warnings=='1','candidates':items,'count':len(items),'bytes':sum(x['bytes'] for x in items)}
-with open(report_data,'w',encoding='utf-8') as f: json.dump(report,f,indent=2,ensure_ascii=False)
+with open(report_data,'w',encoding='utf-8') as f: json.dump(report,f,indent=2,ensure_ascii=True)
 if json_path:
- with open(json_path,'w',encoding='utf-8') as f: json.dump(report,f,indent=2,ensure_ascii=False)
+ with open(json_path,'w',encoding='utf-8') as f: json.dump(report,f,indent=2,ensure_ascii=True)
 if html_path:
- rows=''.join('<tr><td>'+html.escape(x['path'])+'</td><td>'+str(x['bytes'])+'</td></tr>' for x in items)
+ rows=''.join('<tr><td>'+html.escape(os.fsencode(x['path']).decode('utf-8','backslashreplace'))+'</td><td>'+str(x['bytes'])+'</td></tr>' for x in items)
  with open(html_path,'w',encoding='utf-8') as f: f.write('<!doctype html><meta charset="utf-8"><title>Cleanup report</title><h1>Cleanup preview</h1><p>'+str(report['count'])+' candidates · '+str(report['bytes'])+' bytes</p><p>Partial scan: '+('yes' if report['partial_scan'] else 'no')+'</p><table><tr><th>Path</th><th>Bytes</th></tr>'+rows+'</table>')
 if log_path:
- with open(log_path,'a',encoding='utf-8') as f: f.write(json.dumps(report,ensure_ascii=False)+'\n')
+ with open(log_path,'a',encoding='utf-8') as f: f.write(json.dumps(report,ensure_ascii=True)+'\n')
 for item in items: print(f"CANDIDATE\t{item['bytes']}\t{item['path'].encode('unicode_escape').decode('ascii')}")
 print(f"{'Apply' if apply=='1' else 'Dry run'}: {len(items)} files, {sum(x['bytes'] for x in items)} bytes eligible.")
 PY
@@ -101,19 +101,19 @@ if (( APPLY )); then
  done < "$SELECTED"
  echo "Removed $removed files; $failed skipped or failed; $reclaimed bytes reclaimed."
  if [[ -n $JSON || -n $HTML || -n $LOG ]]; then python3 - "$JSON" "$HTML" "$LOG" "$removed" "$failed" "$reclaimed" "$REPORT_DATA" <<'PYREPORT'
-import datetime,html,json,sys
+import datetime,html,json,os,sys
 json_path,html_path,log_path,deleted,skipped,reclaimed,report_data=sys.argv[1:]
 with open(report_data,encoding='utf-8') as f: report=json.load(f)
 report.update(deleted_count=int(deleted),skipped_count=int(skipped),bytes_reclaimed=int(reclaimed),mode='apply')
 if json_path:
- with open(json_path,'w',encoding='utf-8') as f: json.dump(report,f,indent=2,ensure_ascii=False)
+ with open(json_path,'w',encoding='utf-8') as f: json.dump(report,f,indent=2,ensure_ascii=True)
 if html_path:
- rows=''.join('<tr><td>'+html.escape(x['path'])+'</td><td>'+str(x['bytes'])+'</td></tr>' for x in report.get('candidates',[]))
+ rows=''.join('<tr><td>'+html.escape(os.fsencode(x['path']).decode('utf-8','backslashreplace'))+'</td><td>'+str(x['bytes'])+'</td></tr>' for x in report.get('candidates',[]))
  body=f"<!doctype html><meta charset=\"utf-8\"><title>Cleanup report</title><h1>Cleanup result</h1><p>{deleted} deleted · {skipped} skipped · {reclaimed} bytes reclaimed</p><table><tr><th>Candidate</th><th>Bytes</th></tr>{rows}</table>"
  with open(html_path,'w',encoding='utf-8') as f: f.write(body)
 if log_path:
  event={'generated_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'event':'apply_result','partial_scan':report.get('partial_scan',False),'deleted_count':int(deleted),'skipped_count':int(skipped),'bytes_reclaimed':int(reclaimed)}
- with open(log_path,'a',encoding='utf-8') as f: f.write(json.dumps(event,ensure_ascii=False)+'\n')
+ with open(log_path,'a',encoding='utf-8') as f: f.write(json.dumps(event,ensure_ascii=True)+'\n')
 PYREPORT
  fi
  (( failed == 0 )) || exit 1

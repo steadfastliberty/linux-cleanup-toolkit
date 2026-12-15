@@ -141,3 +141,26 @@ printf 'DAYS_TMP=30\nDAYS_HOME=30\n' > "$TMP/precedence/profile.conf"
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["count"] == 1' "$TMP/precedence.json"
 
 echo 'cleanup safety tests passed'
+
+
+# Arbitrary Linux filename bytes must not crash UTF-8 JSON/HTML report writers.
+mkdir -p "$TMP/invalid-utf8/tmp" "$TMP/invalid-utf8/cache" "$TMP/invalid-utf8/trash"
+python3 - "$TMP/invalid-utf8/tmp" <<'PYINVALID'
+import os,sys
+path=os.fsencode(sys.argv[1])+b'/bad-\xff-name'
+fd=os.open(path,os.O_CREAT|os.O_WRONLY,0o600)
+os.write(fd,b'x')
+os.close(fd)
+os.utime(path,(1,1))
+PYINVALID
+"$ROOT/scripts/cleanup.sh" --root-tmp "$TMP/invalid-utf8/tmp" --root-cache "$TMP/invalid-utf8/cache" --root-trash "$TMP/invalid-utf8/trash" --json "$TMP/invalid-utf8.json" --html "$TMP/invalid-utf8.html" --log "$TMP/invalid-utf8.jsonl" >/dev/null
+python3 - "$TMP/invalid-utf8.json" "$TMP/invalid-utf8.html" "$TMP/invalid-utf8.jsonl" "$TMP/invalid-utf8/tmp" <<'PYINVALIDCHECK'
+import json,os,sys
+expected=os.fsdecode(os.fsencode(sys.argv[4])+b'/bad-\xff-name')
+report=json.load(open(sys.argv[1],encoding='utf-8'))
+assert report['candidates'][0]['path']==expected
+html=open(sys.argv[2],encoding='utf-8').read()
+assert r'bad-\xff-name' in html
+logged=json.loads(open(sys.argv[3],encoding='utf-8').read())
+assert logged['candidates'][0]['path']==expected
+PYINVALIDCHECK
