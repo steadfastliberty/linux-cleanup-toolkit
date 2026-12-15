@@ -164,3 +164,24 @@ assert r'bad-\xff-name' in html
 logged=json.loads(open(sys.argv[3],encoding='utf-8').read())
 assert logged['candidates'][0]['path']==expected
 PYINVALIDCHECK
+
+
+# Security regression: any incomplete root scan must block the entire apply.
+# A candidate in a successfully scanned root must remain untouched when
+# another configured root is missing or cannot be completely scanned.
+mkdir -p "$TMP/partial-apply/tmp" "$TMP/partial-apply/cache"
+printf 'must survive partial scan' > "$TMP/partial-apply/tmp/old"
+touch -d '10 days ago' "$TMP/partial-apply/tmp/old"
+if "$ROOT/scripts/cleanup.sh" \
+  --root-tmp "$TMP/partial-apply/tmp" \
+  --root-cache "$TMP/partial-apply/cache" \
+  --root-trash "$TMP/partial-apply/missing" \
+  --apply --yes --json "$TMP/partial-apply.json" \
+  >"$TMP/partial-apply.out" 2>"$TMP/partial-apply.err"; then
+  echo 'apply must fail when any cleanup root cannot be completely scanned' >&2
+  exit 1
+fi
+test -f "$TMP/partial-apply/tmp/old"
+grep -Fq 'Warning: unavailable' "$TMP/partial-apply.err"
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["partial_scan"] is True and d["count"] == 1' "$TMP/partial-apply.json"
+grep -Fq 'No files were deleted' "$TMP/partial-apply.err"
