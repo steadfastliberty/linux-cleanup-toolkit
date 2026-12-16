@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+set -x
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 TMP=$(mktemp -d)
@@ -19,7 +20,7 @@ CLEANUP_TEST_MODE=1 "$ROOT/scripts/cleanup.sh" \
   --apply --yes \
   --json "$TMP/tmp/report.json" \
   --html "$TMP/tmp/report.html" \
-  --log "$TMP/tmp/activity.jsonl" >/dev/null
+  --log "$TMP/tmp/activity.jsonl"
 
 test ! -e "$TMP/tmp/old-target"
 test -f "$TMP/tmp/report.json"
