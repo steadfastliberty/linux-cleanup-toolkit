@@ -103,3 +103,7 @@ JSON reports include a UTC timestamp, mode, partial-scan status, candidate paths
 ## Development
 
 CI runs Bash syntax checks and the isolated safety/report tests on Ubuntu. The test suite never targets the host's real cleanup directories.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
