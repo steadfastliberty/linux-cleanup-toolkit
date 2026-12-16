@@ -62,6 +62,7 @@ output_paths={os.path.abspath(path) for path in (json_path,html_path,log_path) i
 paths=[path for path in paths if os.path.abspath(path) not in output_paths]
 with open(candidate_file,'wb') as candidate_stream:
  candidate_stream.write(b'\0'.join(os.fsencode(path) for path in paths))
+ if paths: candidate_stream.write(b'\0')
 items=[]
 for path in paths:
  try:
