@@ -17,6 +17,8 @@ A candidate must be a direct regular-file child of an allowlisted root and older
 - No privilege escalation is attempted.
 - Arbitrary root overrides are accepted only when `CLEANUP_TEST_MODE=1` is set for isolated tests.
 
+- If any cleanup root is unavailable or cannot be completely scanned, every apply mode is refused before file selection or deletion. No partial-scan apply override is provided.
+
 The final check and unlink are separate filesystem operations. A concurrent local process could replace a path between them. The utility therefore makes a bounded, conservative deletion attempt, but does not claim race-free secure deletion. Do not run it in an adversarial local environment.
 
 ## Reports and privacy

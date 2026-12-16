@@ -84,7 +84,7 @@ bash tests/test_cleanup.sh
 - Only direct regular-file children of the three fixed cleanup roots are considered.
 - Symlinked roots, symlink entries, directories, and nested files are excluded.
 - Test-only root overrides require `CLEANUP_TEST_MODE=1`; the test suite uses isolated temporary directories.
-- A missing, unreadable, symlinked, or incompletely scanned root produces a warning and a nonzero partial-scan status. Other roots are still processed.
+- A missing, unreadable, symlinked, or incompletely scanned root produces a warning and a nonzero partial-scan status. Other roots are still processed. Any apply attempt is refused before deletion if even one root cannot be completely scanned; partial-scan deletion is never allowed.
 - The process sets `umask 077`; reports and logs can reveal local paths and are created privately by default.
 
 The utility rechecks file type and age immediately before unlinking. As with ordinary path-based filesystem operations, a concurrent local process can still race between the final check and unlink. Run it only on a trusted local machine, inspect the preview, and keep backups of important data. This is a conservative cleanup helper, not a secure erasure tool or a guarantee of reclaimed disk space. Open-but-deleted files, filesystem snapshots, and filesystem-specific behavior can affect actual free-space changes.
