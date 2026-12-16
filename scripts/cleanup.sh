@@ -58,6 +58,8 @@ python3 - "$CANDIDATES" "$JSON" "$HTML" "$LOG" "$APPLY" "$REPORT_DATA" "$ROOT_WA
 import datetime,html,json,os,stat,sys
 candidate_file,json_path,html_path,log_path,apply,report_data,root_warnings=sys.argv[1:]
 paths=[os.fsdecode(x) for x in open(candidate_file,'rb').read().split(b'\0') if x]
+output_paths={os.path.abspath(path) for path in (json_path,html_path,log_path) if path}
+paths=[path for path in paths if os.path.abspath(path) not in output_paths]
 items=[]
 for path in paths:
  try:
